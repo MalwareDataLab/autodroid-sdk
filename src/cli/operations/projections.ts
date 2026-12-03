@@ -63,6 +63,9 @@ const projectProcessorParameter = (parameter: IProcessorParameter) => ({
   type: parameter.type,
   is_required: parameter.is_required,
   default_value: parameter.default_value,
+  options: parameter.options ?? null,
+  true_value: parameter.true_value ?? null,
+  false_value: parameter.false_value ?? null,
 });
 
 const projectProcessor = (

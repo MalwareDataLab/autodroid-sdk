@@ -22,6 +22,9 @@ export const PROCESSOR_FRAGMENT = gql(`
         type
         is_required
         default_value
+        options
+        true_value
+        false_value
       }
       dataset_input_argument
       dataset_input_value

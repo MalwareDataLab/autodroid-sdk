@@ -88,7 +88,9 @@ const processingOperations = [
       parameters: z
         .array(z.strictObject({ name: z.string().min(1), value: z.string() }))
         .default([])
-        .describe('Processor parameters as name/value pairs.'),
+        .describe(
+          'Processor parameters as name/value pairs. A required one left out uses its default value; an optional one left out is not sent.',
+        ),
     },
     pairsOption: { key: 'parameters', flag: 'param' },
     run: (sdk, input) =>
