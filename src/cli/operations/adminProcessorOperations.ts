@@ -59,6 +59,25 @@ const processorDefinitionInput = {
         type: z.enum(PROCESSOR_PARAMETER_TYPE),
         isRequired: z.boolean(),
         defaultValue: z.string().nullish(),
+        options: z
+          .array(z.string().min(1))
+          .min(1)
+          .nullish()
+          .describe(
+            'The values a SELECT or MULTI_SELECT parameter accepts; leave it out for every other type.',
+          ),
+        trueValue: z
+          .string()
+          .nullish()
+          .describe(
+            'Text a BOOLEAN parameter sends when true; left out, it sends "true". Leave it out for every other type.',
+          ),
+        falseValue: z
+          .string()
+          .nullish()
+          .describe(
+            'Text a BOOLEAN parameter sends when false; left out, it sends "false", and an empty text sends the argument with an empty value. Leave it out for every other type.',
+          ),
       }),
     )
     .min(1)
@@ -90,6 +109,9 @@ const toProcessorSchema = (
       type: parameter.type,
       is_required: parameter.isRequired,
       default_value: parameter.defaultValue ?? null,
+      options: parameter.options ?? null,
+      true_value: parameter.trueValue ?? null,
+      false_value: parameter.falseValue ?? null,
     })),
   },
 });

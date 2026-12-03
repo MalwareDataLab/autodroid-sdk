@@ -90,6 +90,9 @@ const PROCESSOR_SCHEMA = {
         type: 'INTEGER',
         is_required: true,
         default_value: '5',
+        options: null,
+        true_value: null,
+        false_value: null,
       },
     ],
   },
@@ -153,6 +156,9 @@ const cases: IOperationCase[] = [
                 type: 'INTEGER',
                 is_required: false,
                 default_value: null,
+                options: null,
+                true_value: null,
+                false_value: null,
               },
             ],
           },
@@ -189,6 +195,128 @@ const cases: IOperationCase[] = [
     ],
     answer: PROCESSOR,
     result: PROJECTED_ADMIN_PROCESSOR,
+  },
+  {
+    name: 'admin_create_processor',
+    input: {
+      ...PROCESSOR_INPUT,
+      parameters: [
+        {
+          sequence: 1,
+          name: 'classifier',
+          description: 'Classifiers',
+          type: 'MULTI_SELECT',
+          isRequired: false,
+          defaultValue: 'RandomForest,KNN',
+          options: ['RandomForest', 'KNN', 'DecisionTree'],
+        },
+        {
+          sequence: 2,
+          name: 'save_data',
+          description: 'Save the generated data',
+          type: 'BOOLEAN',
+          isRequired: false,
+          defaultValue: 'false',
+          trueValue: 'True',
+          falseValue: '',
+        },
+      ],
+    },
+    call: 'admin.processor.create',
+    args: [
+      {
+        data: {
+          ...PROCESSOR_SCHEMA,
+          configuration: {
+            ...PROCESSOR_SCHEMA.configuration,
+            parameters: [
+              {
+                sequence: 1,
+                name: 'classifier',
+                description: 'Classifiers',
+                type: 'MULTI_SELECT',
+                is_required: false,
+                default_value: 'RandomForest,KNN',
+                options: ['RandomForest', 'KNN', 'DecisionTree'],
+                true_value: null,
+                false_value: null,
+              },
+              {
+                sequence: 2,
+                name: 'save_data',
+                description: 'Save the generated data',
+                type: 'BOOLEAN',
+                is_required: false,
+                default_value: 'false',
+                options: null,
+                true_value: 'True',
+                false_value: '',
+              },
+            ],
+          },
+        },
+      },
+    ],
+    answer: {
+      ...PROCESSOR,
+      configuration: {
+        ...PROCESSOR.configuration,
+        parameters: [
+          {
+            sequence: 1,
+            name: 'classifier',
+            description: 'Classifiers',
+            type: 'MULTI_SELECT',
+            is_required: false,
+            default_value: 'RandomForest,KNN',
+            options: ['RandomForest', 'KNN', 'DecisionTree'],
+            true_value: null,
+            false_value: null,
+          },
+          {
+            sequence: 2,
+            name: 'save_data',
+            description: 'Save the generated data',
+            type: 'BOOLEAN',
+            is_required: false,
+            default_value: 'false',
+            options: null,
+            true_value: 'True',
+            false_value: '',
+          },
+        ],
+      },
+    },
+    result: {
+      ...PROJECTED_ADMIN_PROCESSOR,
+      configuration: {
+        ...PROJECTED_ADMIN_PROCESSOR.configuration,
+        parameters: [
+          {
+            sequence: 1,
+            name: 'classifier',
+            description: 'Classifiers',
+            type: 'MULTI_SELECT',
+            is_required: false,
+            default_value: 'RandomForest,KNN',
+            options: ['RandomForest', 'KNN', 'DecisionTree'],
+            true_value: null,
+            false_value: null,
+          },
+          {
+            sequence: 2,
+            name: 'save_data',
+            description: 'Save the generated data',
+            type: 'BOOLEAN',
+            is_required: false,
+            default_value: 'false',
+            options: null,
+            true_value: 'True',
+            false_value: '',
+          },
+        ],
+      },
+    },
   },
   {
     name: 'admin_update_processor',
@@ -228,6 +356,18 @@ describe('Operations: admin processor', () => {
       (field, value) => {
         expect(() =>
           schema.parse({ ...PROCESSOR_INPUT, [field]: value }),
+        ).toThrow();
+      },
+    );
+
+    it.each([[[]], [['']]])(
+      'should reject the parameter options %j, which the API would refuse too',
+      options => {
+        expect(() =>
+          schema.parse({
+            ...PROCESSOR_INPUT,
+            parameters: [{ ...PROCESSOR_INPUT.parameters[0], options }],
+          }),
         ).toThrow();
       },
     );
