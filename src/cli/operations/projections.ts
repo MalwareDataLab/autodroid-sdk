@@ -66,6 +66,7 @@ const projectProcessorParameter = (parameter: IProcessorParameter) => ({
   options: parameter.options ?? null,
   true_value: parameter.true_value ?? null,
   false_value: parameter.false_value ?? null,
+  is_comma_joined: parameter.is_comma_joined ?? null,
 });
 
 const projectProcessor = (

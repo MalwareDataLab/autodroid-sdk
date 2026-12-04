@@ -70,13 +70,19 @@ const processorDefinitionInput = {
           .string()
           .nullish()
           .describe(
-            'Text a BOOLEAN parameter sends when true; left out, it sends "true". Leave it out for every other type.',
+            'Text a BOOLEAN or BOOLEAN_LIST parameter sends for true; left out, it sends "true". Leave it out for every other type.',
           ),
         falseValue: z
           .string()
           .nullish()
           .describe(
-            'Text a BOOLEAN parameter sends when false; left out, it sends "false", and an empty text sends the argument with an empty value. Leave it out for every other type.',
+            'Text a BOOLEAN or BOOLEAN_LIST parameter sends for false; left out, it sends "false", and an empty text sends an empty value. Leave it out for every other type.',
+          ),
+        isCommaJoined: z
+          .boolean()
+          .nullish()
+          .describe(
+            'Whether a MULTI_SELECT, INTEGER_LIST, FLOAT_LIST, STRING_LIST or BOOLEAN_LIST parameter passes all its items as one comma-separated value, as in --key a,b, instead of one value per item, as in --key a b. Leave it out or false for one value per item and for every other type.',
           ),
       }),
     )
@@ -112,6 +118,7 @@ const toProcessorSchema = (
       options: parameter.options ?? null,
       true_value: parameter.trueValue ?? null,
       false_value: parameter.falseValue ?? null,
+      is_comma_joined: parameter.isCommaJoined ?? null,
     })),
   },
 });

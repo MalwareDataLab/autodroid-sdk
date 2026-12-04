@@ -25,6 +25,7 @@ export const PROCESSOR_FRAGMENT = gql(`
         options
         true_value
         false_value
+        is_comma_joined
       }
       dataset_input_argument
       dataset_input_value
