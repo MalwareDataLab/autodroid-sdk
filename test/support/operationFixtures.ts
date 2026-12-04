@@ -79,6 +79,9 @@ export const PROJECTED_PARAMETER = {
   type: 'INTEGER',
   is_required: true,
   default_value: '5',
+  options: null,
+  true_value: null,
+  false_value: null,
 };
 
 export const PROCESSING = {
