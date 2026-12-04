@@ -82,6 +82,7 @@ export const PROJECTED_PARAMETER = {
   options: null,
   true_value: null,
   false_value: null,
+  is_comma_joined: null,
 };
 
 export const PROCESSING = {
