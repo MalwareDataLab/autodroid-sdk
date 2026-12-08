@@ -8,6 +8,8 @@ import type { Res } from '@utils/response.type';
 import type {
   UserProcessingQueryVariables,
   UserProcessingQuery,
+  UserProcessingWaitQueryVariables,
+  UserProcessingWaitQuery,
   UserProcessesQueryVariables,
   UserProcessesQuery,
   UserProcessingDeleteMutation,
@@ -27,6 +29,7 @@ import type {
 // Service import
 import {
   USER_PROCESSING_GET_ONE_QUERY,
+  USER_PROCESSING_WAIT_QUERY,
   USER_PROCESSING_GET_MANY_QUERY,
   USER_PROCESSING_DELETE_MUTATION,
   USER_PROCESSING_REQUEST_DATASET_PROCESSING_MUTATION,
@@ -47,6 +50,16 @@ export class Processing {
       variables,
     });
     return data.userProcessing;
+  }
+
+  public async waitOne(
+    variables: UserProcessingWaitQueryVariables,
+  ): Promise<Res<UserProcessingWaitQuery>> {
+    const { data } = await this.context.apolloClient.query({
+      query: USER_PROCESSING_WAIT_QUERY,
+      variables,
+    });
+    return data.userProcessingWait;
   }
 
   public async getMany(

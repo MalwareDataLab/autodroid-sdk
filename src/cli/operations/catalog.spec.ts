@@ -121,9 +121,9 @@ describe('Operations: catalog', () => {
 
   describe('shape', () => {
     it('should split into the user and admin operations of the contract', () => {
-      expect(userAccessOperations).toHaveLength(26);
+      expect(userAccessOperations).toHaveLength(27);
       expect(adminAccessOperations).toHaveLength(27);
-      expect(operations).toHaveLength(53);
+      expect(operations).toHaveLength(54);
     });
 
     it('should give every operation a unique, tool-safe name', () => {
@@ -223,7 +223,7 @@ describe('Operations: catalog', () => {
 
     it('should mark every operation that changes data as a write or a destructive one', () => {
       const readOnlyVerbs =
-        /^(whoami|get_|list_|show_|estimate_|health_|admin_(list|show|estimate)_)/;
+        /^(whoami|get_|list_|show_|wait_|estimate_|health_|admin_(list|show|estimate)_)/;
 
       operations.forEach(operation => {
         expect(operation.effect === 'read', operation.name).toBe(
