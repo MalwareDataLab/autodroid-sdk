@@ -1,5 +1,5 @@
 import { ApolloError } from '@apollo/client/core';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Context import
 import { NotAuthenticatedError } from '../context';
@@ -30,6 +30,7 @@ const h = vi.hoisted(() => ({
   getCurrent: vi.fn(),
   datasetGetOne: vi.fn(),
   adminDatasetGetOne: vi.fn(),
+  processingWaitOne: vi.fn(),
   presentBrowserLogin: vi.fn(),
   readSession: vi.fn(),
 }));
@@ -49,6 +50,7 @@ vi.mock('../commands', () => ({
   getSdk: () => ({
     user: { getCurrent: h.getCurrent, closeSessions: h.closeSessions },
     dataset: { getOne: h.datasetGetOne },
+    processing: { waitOne: h.processingWaitOne },
     admin: { dataset: { getOne: h.adminDatasetGetOne } },
   }),
 }));
@@ -88,7 +90,14 @@ const handlerOf = (toolName: string) => {
     (candidate: any[]) => candidate[0] === toolName,
   );
   if (!call) throw new Error(`${toolName} was not registered`);
-  return call[2] as (input?: Record<string, any>) => Promise<any>;
+  const handler = call[2] as (
+    input: Record<string, any> | undefined,
+    extra: Record<string, any>,
+  ) => Promise<any>;
+  return (
+    input?: Record<string, any>,
+    extra: Record<string, any> = { sendNotification: vi.fn() },
+  ) => handler(input, extra);
 };
 
 const configOf = (toolName: string) =>
@@ -739,5 +748,139 @@ describe('MCP: server', () => {
 
     expect(h.StdioServerTransport).toHaveBeenCalledOnce();
     expect(h.connect).toHaveBeenCalledOnce();
+  });
+
+  describe('progress', () => {
+    const RUN = {
+      id: 'processing-1',
+      status: 'RUNNING',
+      dataset: { id: 'dataset-1', description: 'Samples' },
+      processor: { id: 'processor-1', name: 'MalSynGen' },
+      result_file: null,
+      metrics_file: null,
+    };
+
+    const settleWaitLater = () => {
+      let settle: {
+        resolve: (run: unknown) => void;
+        reject: (error: unknown) => void;
+      } = undefined!;
+      h.processingWaitOne.mockReturnValue(
+        new Promise((resolve, reject) => {
+          settle = { resolve, reject };
+        }),
+      );
+      return settle;
+    };
+
+    const callAskingProgress = (progressToken: string | number) => ({
+      _meta: { progressToken },
+      sendNotification: vi.fn().mockResolvedValue(undefined),
+    });
+
+    const progressSent = (call: {
+      sendNotification: ReturnType<typeof vi.fn>;
+    }) =>
+      call.sendNotification.mock.calls.map(([notification]) => notification);
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it.each(['call-1', 0])(
+      'should tell the client every 5 seconds that a tool is still running when it asked for progress with token %s',
+      async progressToken => {
+        const wait = settleWaitLater();
+        createMcpServer();
+        const call = callAskingProgress(progressToken);
+
+        const result = handlerOf('autodroid_wait_processing')(
+          { processingId: RUN.id },
+          call,
+        );
+        await vi.advanceTimersByTimeAsync(4999);
+        const sentBeforeFiveSeconds = progressSent(call);
+        await vi.advanceTimersByTimeAsync(5001);
+        wait.resolve(RUN);
+        const answer = await result;
+        await vi.advanceTimersByTimeAsync(20000);
+
+        expect(JSON.parse(answer.content[0].text)).toMatchObject(RUN);
+        expect(sentBeforeFiveSeconds).toEqual([]);
+        expect(progressSent(call)).toEqual([
+          {
+            method: 'notifications/progress',
+            params: { progressToken, progress: 1 },
+          },
+          {
+            method: 'notifications/progress',
+            params: { progressToken, progress: 2 },
+          },
+        ]);
+      },
+    );
+
+    it('should stop telling the client a tool is running once the tool fails', async () => {
+      const wait = settleWaitLater();
+      createMcpServer();
+      const call = callAskingProgress('call-1');
+
+      const result = handlerOf('autodroid_wait_processing')(
+        { processingId: RUN.id },
+        call,
+      );
+      await vi.advanceTimersByTimeAsync(5000);
+      wait.reject(new Error('Processing not found.'));
+      await expect(result).resolves.toEqual({
+        isError: true,
+        content: [{ type: 'text', text: 'Processing not found.' }],
+      });
+      await vi.advanceTimersByTimeAsync(20000);
+
+      expect(progressSent(call)).toEqual([
+        {
+          method: 'notifications/progress',
+          params: { progressToken: 'call-1', progress: 1 },
+        },
+      ]);
+    });
+
+    it('should send no progress to a client that did not ask for it', async () => {
+      const wait = settleWaitLater();
+      createMcpServer();
+      const call = { sendNotification: vi.fn() };
+
+      const result = handlerOf('autodroid_wait_processing')(
+        { processingId: RUN.id },
+        call,
+      );
+      await vi.advanceTimersByTimeAsync(20000);
+      wait.resolve(RUN);
+      await result;
+
+      expect(call.sendNotification).not.toHaveBeenCalled();
+    });
+
+    it('should finish the tool when the client can no longer receive progress', async () => {
+      const wait = settleWaitLater();
+      createMcpServer();
+      const call = callAskingProgress('call-1');
+      call.sendNotification.mockRejectedValue(new Error('Not connected'));
+
+      const result = handlerOf('autodroid_wait_processing')(
+        { processingId: RUN.id },
+        call,
+      );
+      await vi.advanceTimersByTimeAsync(10000);
+      wait.resolve(RUN);
+      const answer = await result;
+
+      expect(JSON.parse(answer.content[0].text)).toMatchObject(RUN);
+      expect(call.sendNotification).toHaveBeenCalledTimes(2);
+    });
   });
 });

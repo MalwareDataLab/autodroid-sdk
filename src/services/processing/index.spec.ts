@@ -11,6 +11,7 @@ import {
   USER_PROCESSING_GET_ONE_QUERY,
   USER_PROCESSING_REQUEST_DATASET_PROCESSING_MUTATION,
   USER_PROCESSING_UPDATE_VISIBILITY_MUTATION,
+  USER_PROCESSING_WAIT_QUERY,
 } from '@services/processing/queries';
 
 // Target import
@@ -22,6 +23,12 @@ describePassthrough('Processing service', context => new Processing(context), [
     kind: 'query',
     document: USER_PROCESSING_GET_ONE_QUERY,
     rootField: 'userProcessing',
+  },
+  {
+    method: 'waitOne',
+    kind: 'query',
+    document: USER_PROCESSING_WAIT_QUERY,
+    rootField: 'userProcessingWait',
   },
   {
     method: 'getMany',

@@ -257,7 +257,28 @@
   {
     "name": "show_processing",
     "field": "userProcessing",
-    "description": "Show one processing run, yours or any PUBLIC one, including its status, its dataset and processor, and the download links of its result and metrics files.",
+    "description": "Show one processing run, yours or any PUBLIC one, including its status, its dataset and processor, and the download links of its result and metrics files. To wait until it finishes, call autodroid_wait_processing.",
+    "access": "user",
+    "effect": "read",
+    "output": [
+      "id",
+      "status",
+      "visibility",
+      "keep_until",
+      "created_at",
+      "started_at",
+      "finished_at",
+      "user_id",
+      "dataset",
+      "processor",
+      "result_file",
+      "metrics_file"
+    ]
+  },
+  {
+    "name": "wait_processing",
+    "field": "userProcessingWait",
+    "description": "Wait for one processing run, yours or any PUBLIC one, to finish, and show it as autodroid_show_processing does. Returns as soon as the run finishes, or its current state after timeout_seconds (default 25, at most 90); call it again to keep waiting.",
     "access": "user",
     "effect": "read",
     "output": [
@@ -278,7 +299,7 @@
   {
     "name": "run_processing",
     "field": "userRequestDatasetProcessing",
-    "description": "Start a processing run of a dataset with a processor.",
+    "description": "Start a processing run of a dataset with a processor. To wait until it finishes, call autodroid_wait_processing.",
     "access": "user",
     "effect": "write",
     "output": [

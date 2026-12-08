@@ -79,6 +79,48 @@ const cases: IOperationCase[] = [
     },
   },
   {
+    name: 'wait_processing',
+    input: { processingId: 'processing-1', timeoutSeconds: 30 },
+    call: 'processing.waitOne',
+    args: [{ processingId: 'processing-1', timeoutSeconds: 30 }],
+    answer: PROCESSING,
+    result: {
+      ...PROJECTED_PROCESSING,
+      dataset: { id: 'dataset-1', description: 'Samples' },
+      processor: { id: 'processor-1', name: 'Analyzer' },
+      result_file: {
+        id: 'file-2',
+        filename: 'result.csv',
+        mime_type: 'text/csv',
+        size: 34,
+        public_url: 'https://storage.example/result',
+        public_url_expires_at: '2026-01-02T00:00:00.000Z',
+      },
+      metrics_file: null,
+    },
+  },
+  {
+    name: 'wait_processing',
+    input: { processingId: 'processing-1' },
+    call: 'processing.waitOne',
+    args: [{ processingId: 'processing-1', timeoutSeconds: undefined }],
+    answer: PROCESSING,
+    result: {
+      ...PROJECTED_PROCESSING,
+      dataset: { id: 'dataset-1', description: 'Samples' },
+      processor: { id: 'processor-1', name: 'Analyzer' },
+      result_file: {
+        id: 'file-2',
+        filename: 'result.csv',
+        mime_type: 'text/csv',
+        size: 34,
+        public_url: 'https://storage.example/result',
+        public_url_expires_at: '2026-01-02T00:00:00.000Z',
+      },
+      metrics_file: null,
+    },
+  },
+  {
     name: 'run_processing',
     input: {
       datasetId: 'dataset-1',
