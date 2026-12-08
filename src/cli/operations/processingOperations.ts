@@ -66,7 +66,7 @@ const processingOperations = [
     field: 'userProcessing',
     command: ['processing', 'show'],
     description:
-      'Show one processing run, yours or any PUBLIC one, including its status, its dataset and processor, and the download links of its result and metrics files.',
+      'Show one processing run, yours or any PUBLIC one, including its status, its dataset and processor, and the download links of its result and metrics files. To wait until it finishes, call autodroid_wait_processing.',
     access: 'user',
     effect: 'read',
     input: processingIdInput,
@@ -77,10 +77,38 @@ const processingOperations = [
     output: PROCESSING_DETAIL_OUTPUT,
   }),
   defineOperation({
+    name: 'wait_processing',
+    field: 'userProcessingWait',
+    command: ['processing', 'wait'],
+    description:
+      'Wait for one processing run, yours or any PUBLIC one, to finish, and show it as autodroid_show_processing does. Returns as soon as the run finishes, or its current state after timeout_seconds (default 25, at most 90); call it again to keep waiting.',
+    access: 'user',
+    effect: 'read',
+    input: {
+      ...processingIdInput,
+      timeoutSeconds: z
+        .number()
+        .int()
+        .min(1)
+        .max(90)
+        .optional()
+        .describe('How many seconds to wait at most (default 25, at most 90).'),
+    },
+    positionals: ['processingId'],
+    run: (sdk, input) =>
+      sdk.processing.waitOne({
+        processingId: input.processingId,
+        timeoutSeconds: input.timeoutSeconds,
+      }),
+    project: projectProcessingDetail,
+    output: PROCESSING_DETAIL_OUTPUT,
+  }),
+  defineOperation({
     name: 'run_processing',
     field: 'userRequestDatasetProcessing',
     command: ['processing', 'run'],
-    description: 'Start a processing run of a dataset with a processor.',
+    description:
+      'Start a processing run of a dataset with a processor. To wait until it finishes, call autodroid_wait_processing.',
     access: 'user',
     effect: 'write',
     input: {

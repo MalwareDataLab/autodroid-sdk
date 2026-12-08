@@ -155,7 +155,7 @@ A AutoDroid oferece as mesmas operações a clientes MCP de dois jeitos:
 - stdio: `autodroid mcp`, deste pacote. O cliente MCP inicia o comando e usa a sessão do `autodroid login`.
 - HTTP remoto: o endereço `https://<host-da-api>/mcp` (Streamable HTTP), com OAuth 2.1 e os escopos `autodroid:read`, `autodroid:write` e `autodroid:admin`. Não precisa instalar nada. Os detalhes estão no [MCP.md da API](https://github.com/MalwareDataLab/AutoDroid/blob/main/docs/MCP.md).
 
-Os dois modos têm as mesmas 53 ferramentas (26 de usuário e 27 de administrador), listadas em `src/cli/operations/toolContract.json`. O nome de cada ferramenta é `autodroid_<nome>`, como em `dataset publish` e `autodroid_publish_dataset`. Os argumentos mudam: o modo stdio usa os nomes da CLI em camelCase (`datasetId`), e o modo remoto usa os nomes da API (`dataset_id`). As conexões que clientes remotos fazem aparecem em `autodroid connections list`, onde `connections revoke` as encerra, e na página "Aplicativos conectados" do perfil no site.
+Os dois modos têm as mesmas 54 ferramentas (27 de usuário e 27 de administrador), listadas em `src/cli/operations/toolContract.json`. O nome de cada ferramenta é `autodroid_<nome>`, como em `dataset publish` e `autodroid_publish_dataset`. Os argumentos mudam: o modo stdio usa os nomes da CLI em camelCase (`datasetId`), e o modo remoto usa os nomes da API (`dataset_id`). As conexões que clientes remotos fazem aparecem em `autodroid connections list`, onde `connections revoke` as encerra, e na página "Aplicativos conectados" do perfil no site.
 
 Rode `npx autodroid login` num terminal antes de configurar o modo stdio: o cliente MCP costuma esconder a saída do comando, e o código do login só aparece nela. Depois, aponte o cliente para o pacote:
 

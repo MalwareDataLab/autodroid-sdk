@@ -4,6 +4,11 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { RegisteredTool } from '@modelcontextprotocol/sdk/server/mcp.js';
 // eslint-disable-next-line import/no-unresolved -- same wildcard-exports resolver limitation as above
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import type { RequestHandlerExtra } from '@modelcontextprotocol/sdk/shared/protocol.js';
+import type {
+  ServerNotification,
+  ServerRequest,
+} from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 
 // Context import
@@ -34,6 +39,7 @@ import { toErrorMessage } from '../errorMessage';
 const SERVER_NAME = 'autodroid';
 const SERVER_VERSION = version;
 const TOOL_NAME_PREFIX = 'autodroid_';
+const PROGRESS_INTERVAL_MS = 5000;
 
 const toToolResult = (result: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
@@ -58,6 +64,25 @@ const runOperation = async (
   return toToolResult(operation.project ? operation.project(result) : result);
 };
 
+const reportProgressUntilStopped = ({
+  _meta,
+  sendNotification,
+}: RequestHandlerExtra<ServerRequest, ServerNotification>): (() => void) => {
+  const progressToken = _meta?.progressToken;
+  if (progressToken === undefined) return () => undefined;
+
+  let progress = 0;
+  const interval = setInterval(() => {
+    progress += 1;
+    sendNotification({
+      method: 'notifications/progress',
+      params: { progressToken, progress },
+    }).catch(() => undefined);
+  }, PROGRESS_INTERVAL_MS);
+
+  return () => clearInterval(interval);
+};
+
 const registerOperation = (
   server: McpServer,
   operation: IOperation,
@@ -73,31 +98,39 @@ const registerOperation = (
       inputSchema: z.strictObject(operation.input),
       annotations: annotationsFor(operation),
     },
-    async (input: Record<string, unknown>) => {
-      await checkAdminTools(server, { onlyWhenSessionChanged: true });
+    async (
+      input: Record<string, unknown>,
+      extra: RequestHandlerExtra<ServerRequest, ServerNotification>,
+    ) => {
+      const stopProgress = reportProgressUntilStopped(extra);
       try {
-        return await runOperation(operation, input || {});
-      } catch (error) {
-        if (isNotAuthenticatedError(error)) {
-          try {
-            await presentBrowserLogin();
+        await checkAdminTools(server, { onlyWhenSessionChanged: true });
+        try {
+          return await runOperation(operation, input || {});
+        } catch (error) {
+          if (isNotAuthenticatedError(error)) {
             try {
-              return await runOperation(operation, input || {});
-            } finally {
-              checkAdminTools(server);
+              await presentBrowserLogin();
+              try {
+                return await runOperation(operation, input || {});
+              } finally {
+                checkAdminTools(server);
+              }
+            } catch (retryError) {
+              return {
+                isError: true,
+                content: [{ type: 'text', text: toErrorMessage(retryError) }],
+              };
             }
-          } catch (retryError) {
-            return {
-              isError: true,
-              content: [{ type: 'text', text: toErrorMessage(retryError) }],
-            };
           }
-        }
 
-        return {
-          isError: true,
-          content: [{ type: 'text', text: toErrorMessage(error) }],
-        };
+          return {
+            isError: true,
+            content: [{ type: 'text', text: toErrorMessage(error) }],
+          };
+        }
+      } finally {
+        stopProgress();
       }
     },
   );

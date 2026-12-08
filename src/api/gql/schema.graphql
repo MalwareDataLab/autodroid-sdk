@@ -941,6 +941,15 @@ type Query {
     """The processor id."""
     processor_id: String!
   ): ProcessingTimeEstimation!
+  userProcessingWait(
+    """The processing run id."""
+    processing_id: String!
+
+    """
+    How many seconds to wait for the run to finish, from 1 to 90 (default 25).
+    """
+    timeout_seconds: Int
+  ): Processing!
   userProcessor(
     """The processor id."""
     processor_id: String!

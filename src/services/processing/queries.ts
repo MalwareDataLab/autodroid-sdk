@@ -9,6 +9,17 @@ export const USER_PROCESSING_GET_ONE_QUERY = gql(`
   }
 `);
 
+export const USER_PROCESSING_WAIT_QUERY = gql(`
+  query UserProcessingWait($processingId: String!, $timeoutSeconds: Int) {
+    userProcessingWait(
+      processing_id: $processingId
+      timeout_seconds: $timeoutSeconds
+    ) {
+      ...ProcessingFragment
+    }
+  }
+`);
+
 export const USER_PROCESSING_GET_MANY_QUERY = gql(`
   query UserProcesses(
     $datasetId: String,
